@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAOAL | Dashboard Logístico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --primary-color: #0f172a; /* Azul oscuro corporativo */
+            --accent-color: #3b82f6;   /* Azul brillante */
+            --success-color: #10b981;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        .navbar {
+            background: #ffffff;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+        .nav-pills .nav-link {
+            color: #64748b;
+            font-weight: 600;
+            padding: 12px 20px;
+        }
+        .nav-pills .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.2);
+        }
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        .card:hover { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        
+        /* Estilos Modo Básico */
+        .step-circle {
+            width: 30px; height: 30px;
+            background-color: var(--accent-color);
+            color: white;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .dynamic-list-item {
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .ai-report-box {
+            background: #ffffff;
+            border-left: 5px solid #8b5cf6;
+            padding: 2rem;
+            border-radius: 8px;
+        }
+        /* Loading Overlay */
+        #loadingOverlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg sticky-top mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-dark" href="#">
+                <i class="bi bi-box-seam-fill text-primary me-2"></i>SAOAL <span class="fw-light text-muted">| Ing. Franyer Marin</span>
+            </a>
+            <div class="d-flex">
+                <button onclick="window.location.reload()" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reiniciar
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-8">
+                <h2 class="fw-bold text-dark">Gestor de Proyectos</h2>
+                <p class="text-muted">Selecciona el modo de trabajo según tu nivel de experiencia.</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <button onclick="procesarProyecto()" class="btn btn-primary btn-lg px-4 rounded-pill shadow">
+                    <i class="bi bi-rocket-takeoff-fill me-2"></i> EJECUTAR ANÁLISIS
+                </button>
+            </div>
+        </div>
+
+        <div class="card p-4 mb-5">
+            <ul class="nav nav-pills nav-fill mb-4" id="pills-tab" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active" id="pills-basic-tab" data-bs-toggle="pill" data-bs-target="#pills-basic" type="button">
+                        <i class="bi bi-magic me-2"></i>Modo Básico (Guiado)
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="pills-advanced-tab" data-bs-toggle="pill" data-bs-target="#pills-advanced" type="button">
+                        <i class="bi bi-grid-3x3 me-2"></i>Modo Ingeniero (Matrices)
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="pills-json-tab" data-bs-toggle="pill" data-bs-target="#pills-json" type="button">
+                        <i class="bi bi-code-slash me-2"></i>Modo Programador (JSON)
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="pills-tabContent">
+                
+                <div class="tab-pane fade show active" id="pills-basic">
+                    
+                    <div class="row g-4">
+                        <div class="col-12 border-bottom pb-4">
+                            <h5 class="fw-bold mb-3"><span class="step-circle">1</span>Configuración General</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label text-muted">Nombre del Proyecto</label>
+                                    <input type="text" class="form-control" id="simple-proyecto" placeholder="Ej: Reparto de Mercancía Enero">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label text-muted">Moneda</label>
+                                    <select class="form-select" id="simple-moneda">
+                                        <option value="$">Dólares ($)</option>
+                                        <option value="Bs">Bolívares (Bs)</option>
+                                        <option value="€">Euros (€)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label text-muted">¿Qué quieres hacer?</label>
+                                    <select class="form-select" id="simple-tipo" onchange="actualizarTextosBasicos()">
+                                        <option value="transporte">Mover Mercancía (Transporte)</option>
+                                        <option value="asignacion">Asignar Tareas (Asignación)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card bg-light h-100 p-3 border-0">
+                                <label class="form-label fw-bold mb-3" id="lbl-origen"><i class="bi bi-geo-alt-fill text-danger me-2"></i>¿Desde dónde sale? (Orígenes)</label>
+                                <div class="input-group mb-2">
+                                    <input type="text" class="form-control" id="input-origen-nombre" placeholder="Nombre (ej: Almacén A)">
+                                    <input type="number" class="form-control" id="input-origen-cant" placeholder="Cantidad disp." style="max-width: 100px;">
+                                    <button class="btn btn-secondary" onclick="agregarItem('origen')"><i class="bi bi-plus-lg"></i></button>
+                                </div>
+                                <div id="lista-origenes" class="mt-2"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card bg-light h-100 p-3 border-0">
+                                <label class="form-label fw-bold mb-3" id="lbl-destino"><i class="bi bi-geo-alt-fill text-success me-2"></i>¿A dónde llega? (Destinos)</label>
+                                <div class="input-group mb-2">
+                                    <input type="text" class="form-control" id="input-destino-nombre" placeholder="Nombre (ej: Tienda Centro)">
+                                    <input type="number" class="form-control" id="input-destino-cant" placeholder="Cantidad nec." style="max-width: 100px;">
+                                    <button class="btn btn-secondary" onclick="agregarItem('destino')"><i class="bi bi-plus-lg"></i></button>
+                                </div>
+                                <div id="lista-destinos" class="mt-2"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-4">
+                            <h5 class="fw-bold mb-3"><span class="step-circle">2</span>Definir Costos Unitarios</h5>
+                            <button onclick="generarFormularioCostos()" class="btn btn-outline-primary w-100 mb-3 border-dashed">
+                                <i class="bi bi-arrow-down-circle me-2"></i> Generar Tabla de Precios
+                            </button>
+                            
+                            <div id="contenedor-costos-simple" class="row g-3">
+                                <div class="text-center text-muted py-3">Agrega orígenes y destinos arriba, luego pulsa "Generar Tabla".</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="pills-advanced">
+                    <div class="alert alert-info border-0 d-flex align-items-center">
+                        <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                        <div>
+                            <strong>Modo Ingeniero:</strong> Aquí tienes control total sobre las dimensiones de la matriz y puedes crear múltiples escenarios manualmente.
+                        </div>
+                    </div>
+                    
+                    <button onclick="agregarEscenarioAvanzado()" class="btn btn-success mb-3">
+                        <i class="bi bi-plus-circle me-2"></i>Nuevo Escenario Matricial
+                    </button>
+                    <div id="escenariosContainerAvanzado"></div>
+                </div>
+
+                <div class="tab-pane fade" id="pills-json">
+                    <textarea id="jsonInput" class="form-control font-monospace bg-light" rows="15"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div id="loadingOverlay">
+            <div class="spinner-border text-primary mb-3" style="width: 4rem; height: 4rem;" role="status"></div>
+            <h4 class="fw-bold">Analizando Proyecto...</h4>
+            <p class="text-muted">Optimizando costos y consultando IA</p>
+        </div>
+
+        <div id="resultadosSection" class="d-none">
+            <h3 class="fw-bold mb-4 text-primary">Resultados del Análisis</h3>
+            
+            <div class="card mb-4 border-0 shadow-sm">
+                <div class="card-body ai-report-box" id="aiReportContent"></div>
+            </div>
+
+            <div class="row g-4" id="resultsContainer"></div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000/procesar-proyecto";
+        
+        // Variables globales
+        let simpleOrigenes = [];
+        let simpleDestinos = [];
+        let avzCount = 0;
+        let modoActual = 'basico'; // 'basico', 'avanzado', 'json'
+
+        // --- INICIALIZACIÓN Y UI ---
+        
+        function actualizarTextosBasicos() {
+            const tipo = document.getElementById('simple-tipo').value;
+            const inputOriCant = document.getElementById('input-origen-cant');
+            const inputDesCant = document.getElementById('input-destino-cant');
+
+            if (tipo === 'transporte') {
+                document.getElementById('lbl-origen').innerHTML = '<i class="bi bi-box-seam me-2 text-danger"></i>¿Desde dónde envías? (Orígenes)';
+                document.getElementById('lbl-destino').innerHTML = '<i class="bi bi-shop me-2 text-success"></i>¿Quién recibe? (Destinos)';
+                inputOriCant.style.display = 'block';
+                inputDesCant.style.display = 'block';
+                inputOriCant.placeholder = "Oferta";
+                inputDesCant.placeholder = "Demanda";
+            } else {
+                document.getElementById('lbl-origen').innerHTML = '<i class="bi bi-people-fill me-2 text-primary"></i>¿Quiénes trabajan? (Personas)';
+                document.getElementById('lbl-destino').innerHTML = '<i class="bi bi-list-check me-2 text-warning"></i>¿Qué harán? (Tareas)';
+                inputOriCant.style.display = 'none';
+                inputDesCant.style.display = 'none';
+            }
+            simpleOrigenes = [];
+            simpleDestinos = [];
+            renderizarListasSimples();
+            document.getElementById('contenedor-costos-simple').innerHTML = '';
+        }
+
+        // --- LÓGICA MODO BÁSICO ---
+
+        function agregarItem(tipo) {
+            const nombre = document.getElementById(`input-${tipo}-nombre`).value;
+            let cantInput = document.getElementById(`input-${tipo}-cant`);
+            let cantidad = 1;
+            
+            if (cantInput.style.display !== 'none') {
+                cantidad = parseFloat(cantInput.value) || 0;
+            }
+
+            if (!nombre) return alert("Escribe un nombre.");
+
+            if (tipo === 'origen') simpleOrigenes.push({ nombre, cantidad });
+            else simpleDestinos.push({ nombre, cantidad });
+
+            document.getElementById(`input-${tipo}-nombre`).value = '';
+            if (cantInput.style.display !== 'none') cantInput.value = '';
+
+            renderizarListasSimples();
+        }
+
+        function renderizarListasSimples() {
+            const divOri = document.getElementById('lista-origenes');
+            const divDes = document.getElementById('lista-destinos');
+            
+            const generarHTML = (lista, tipoStr) => lista.map((item, i) => `
+                <div class="dynamic-list-item">
+                    <span><strong>${item.nombre}</strong> <span class="badge bg-secondary rounded-pill ms-2">${item.cantidad}</span></span>
+                    <button onclick="borrarItem('${tipoStr}', ${i})" class="btn btn-sm text-danger"><i class="bi bi-x-circle"></i></button>
+                </div>
+            `).join('');
+
+            divOri.innerHTML = generarHTML(simpleOrigenes, 'origen');
+            divDes.innerHTML = generarHTML(simpleDestinos, 'destino');
+        }
+
+        function borrarItem(tipo, index) {
+            if (tipo === 'origen') simpleOrigenes.splice(index, 1);
+            else simpleDestinos.splice(index, 1);
+            renderizarListasSimples();
+        }
+
+        function generarFormularioCostos() {
+            const container = document.getElementById('contenedor-costos-simple');
+            const moneda = document.getElementById('simple-moneda').value;
+            const modo = document.getElementById('simple-tipo').value;
+
+            if (simpleOrigenes.length === 0 || simpleDestinos.length === 0) {
+                return alert("Faltan orígenes o destinos.");
+            }
+
+            let html = '';
+            simpleOrigenes.forEach((ori, i) => {
+                simpleDestinos.forEach((des, j) => {
+                    let label = modo === 'transporte' 
+                        ? `Envío: <b>${ori.nombre}</b> ➝ <b>${des.nombre}</b>`
+                        : `Tarifa: <b>${ori.nombre}</b> haciendo <b>${des.nombre}</b>`;
+
+                    html += `
+                    <div class="col-md-4">
+                        <div class="p-2 bg-white border rounded">
+                            <label class="small text-muted mb-1 text-truncate w-100">${label}</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">${moneda}</span>
+                                <input type="number" class="form-control simple-costo-input" 
+                                    data-row="${i}" data-col="${j}" placeholder="0">
+                            </div>
+                        </div>
+                    </div>`;
+                });
+            });
+            container.innerHTML = html;
+        }
+
+        // --- LÓGICA MODO AVANZADO ---
+
+        function agregarEscenarioAvanzado() {
+            avzCount++;
+            const id = avzCount;
+            const html = `
+            <div class="card scenario-card shadow-sm mb-4 border-secondary" id="escenario-avz-${id}">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="bi bi-grid-3x3 me-2"></i>Escenario #${id}</h6>
+                    <button onclick="document.getElementById('escenario-avz-${id}').remove()" class="btn btn-sm btn-danger border-0"><i class="bi bi-trash"></i></button>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-md-3">
+                            <label class="small text-muted">Periodo</label>
+                            <input type="text" class="form-control form-control-sm" id="avz-periodo-${id}" placeholder="Mes 1">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small text-muted">Tipo</label>
+                            <select class="form-select form-select-sm" id="avz-tipo-${id}">
+                                <option value="transporte">Transporte</option>
+                                <option value="asignacion">Asignación</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="small text-muted">Filas</label>
+                            <input type="number" class="form-control form-control-sm" id="avz-filas-${id}" value="3" min="1">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="small text-muted">Cols</label>
+                            <input type="number" class="form-control form-control-sm" id="avz-cols-${id}" value="3" min="1">
+                        </div>
+                        <div class="col-md-2">
+                            <button onclick="generarTablaAvanzada(${id})" class="btn btn-sm btn-outline-dark w-100">Crear Matriz</button>
+                        </div>
+                    </div>
+                    <div id="avz-matrix-container-${id}"></div>
+                </div>
+            </div>`;
+            document.getElementById('escenariosContainerAvanzado').insertAdjacentHTML('beforeend', html);
+        }
+
+        function generarTablaAvanzada(id) {
+            const filas = parseInt(document.getElementById(`avz-filas-${id}`).value);
+            const cols = parseInt(document.getElementById(`avz-cols-${id}`).value);
+            const tipo = document.getElementById(`avz-tipo-${id}`).value;
+            const container = document.getElementById(`avz-matrix-container-${id}`);
+
+            let html = `<div class="table-responsive"><table class="table table-bordered table-sm text-center align-middle">`;
+            html += `<thead class="table-light"><tr><th>Or\\Des</th>`;
+            for(let j=0; j<cols; j++) html += `<th>D${j+1}</th>`;
+            html += `</tr></thead><tbody>`;
+
+            for(let i=0; i<filas; i++) {
+                html += `<tr><th class="table-light">O${i+1}</th>`;
+                for(let j=0; j<cols; j++) {
+                    html += `<td><input type="number" class="form-control form-control-sm text-center avz-cost-${id}" data-row="${i}" data-col="${j}" value="0"></td>`;
+                }
+                html += `</tr>`;
+            }
+            html += `</tbody></table></div>`;
+
+            if (tipo === 'transporte') {
+                html += `<div class="row mt-2 g-2"><div class="col-md-6"><label class="small fw-bold">Oferta</label><div class="d-flex flex-wrap gap-1">`;
+                for(let i=0; i<filas; i++) html += `<input type="number" class="form-control form-control-sm avz-supply-${id}" style="width: 60px;" placeholder="O${i+1}">`;
+                html += `</div></div><div class="col-md-6"><label class="small fw-bold">Demanda</label><div class="d-flex flex-wrap gap-1">`;
+                for(let j=0; j<cols; j++) html += `<input type="number" class="form-control form-control-sm avz-demand-${id}" style="width: 60px;" placeholder="D${j+1}">`;
+                html += `</div></div></div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        // --- CONSTRUCTORES DE JSON ---
+
+        function construirJsonBasico() {
+            const nombre = document.getElementById('simple-proyecto').value || "Proyecto Simple";
+            const tipo = document.getElementById('simple-tipo').value;
+            const inputsCostos = document.querySelectorAll('.simple-costo-input');
+            
+            if (inputsCostos.length === 0) return alert("Genera la tabla de costos primero.");
+
+            let matriz = [];
+            for (let i = 0; i < simpleOrigenes.length; i++) {
+                let fila = [];
+                for (let j = 0; j < simpleDestinos.length; j++) {
+                    const val = document.querySelector(`.simple-costo-input[data-row="${i}"][data-col="${j}"]`).value;
+                    fila.push(parseFloat(val) || 0);
+                }
+                matriz.push(fila);
+            }
+
+            return {
+                "proyecto": nombre,
+                "escenarios": [{
+                    "periodo": "Periodo Actual",
+                    "tipo_problema": tipo,
+                    "datos": {
+                        "origenes": simpleOrigenes.map(x => x.nombre),
+                        "destinos": simpleDestinos.map(x => x.nombre),
+                        "matriz_costos": matriz,
+                        "oferta": simpleOrigenes.map(x => x.cantidad),
+                        "demanda": simpleDestinos.map(x => x.cantidad)
+                    }
+                }]
+            };
+        }
+
+        function construirJsonAvanzado() {
+            const nombre = "Proyecto Ingeniero";
+            const cards = document.querySelectorAll('.scenario-card');
+            if (cards.length === 0) return alert("Crea al menos un escenario.");
+
+            let escenarios = [];
+            let error = false;
+
+            cards.forEach(card => {
+                if(error) return;
+                const id = card.id.split('-').pop();
+                const tipo = document.getElementById(`avz-tipo-${id}`).value;
+                const filas = parseInt(document.getElementById(`avz-filas-${id}`).value);
+                const cols = parseInt(document.getElementById(`avz-cols-${id}`).value);
+                const inputs = document.querySelectorAll(`.avz-cost-${id}`);
+                
+                if (inputs.length === 0) {
+                    error = true; 
+                    return alert("Genera la matriz antes de procesar.");
+                }
+
+                let matriz = [];
+                for(let i=0; i<filas; i++){
+                    let fila = [];
+                    for(let j=0; j<cols; j++){
+                        fila.push(parseFloat(document.querySelector(`.avz-cost-${id}[data-row="${i}"][data-col="${j}"]`).value) || 0);
+                    }
+                    matriz.push(fila);
+                }
+
+                let oferta=[], demanda=[];
+                if (tipo === 'transporte') {
+                    document.querySelectorAll(`.avz-supply-${id}`).forEach(i => oferta.push(parseFloat(i.value)||0));
+                    document.querySelectorAll(`.avz-demand-${id}`).forEach(i => demanda.push(parseFloat(i.value)||0));
+                }
+
+                escenarios.push({
+                    "periodo": document.getElementById(`avz-periodo-${id}`).value || `Esc ${id}`,
+                    "tipo_problema": tipo,
+                    "datos": {
+                        "origenes": Array.from({length:filas}, (_,i)=>`O${i+1}`),
+                        "destinos": Array.from({length:cols}, (_,i)=>`D${i+1}`),
+                        "matriz_costos": matriz,
+                        "oferta": oferta,
+                        "demanda": demanda
+                    }
+                });
+            });
+
+            if (error) return null;
+            return { "proyecto": nombre, "escenarios": escenarios };
+        }
+
+        // --- PROCESAMIENTO CENTRAL ---
+
+        async function procesarProyecto() {
+            let payload = {};
+            const activeTab = document.querySelector('.nav-link.active').id;
+
+            // 1. Determinar el MODO ACTUAL
+            if (activeTab === 'pills-basic-tab') {
+                modoActual = 'basico';
+                payload = construirJsonBasico();
+            } else if (activeTab === 'pills-advanced-tab') {
+                modoActual = 'avanzado';
+                payload = construirJsonAvanzado();
+            } else {
+                modoActual = 'json';
+                try {
+                    payload = JSON.parse(document.getElementById('jsonInput').value);
+                } catch(e) { return alert("JSON Inválido"); }
+            }
+
+            if (!payload) return;
+
+            // 2. Enviar a API
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            document.getElementById('resultadosSection').classList.add('d-none');
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                
+                // 3. Renderizar según el MODO
+                renderizarResultados(data, payload); // Pasamos payload para tener nombres de orígenes/destinos si es necesario
+
+            } catch (e) {
+                alert("Error: " + e.message);
+            } finally {
+                document.getElementById('loadingOverlay').style.display = 'none';
+            }
+        }
+
+        // --- RENDERIZADO CONTEXTUAL (La magia ocurre aquí) ---
+
+        function renderizarResultados(data, originalPayload) {
+            const container = document.getElementById('resultsContainer');
+            const moneda = document.getElementById('simple-moneda').value || "$";
+            
+            // IA Report
+            let iaHtml = data.analisis_ia
+                .replace(/\*\*(.*?)\*\*/g, '<strong class="text-primary">$1</strong>')
+                .replace(/- /g, '<br>• ');
+            document.getElementById('aiReportContent').innerHTML = `<h5><i class="bi bi-robot me-2"></i>Consultor Virtual</h5>${iaHtml}`;
+
+            container.innerHTML = '';
+
+            data.resultados_matematicos.forEach((res, index) => {
+                const color = res.tipo === 'transporte' ? 'primary' : 'success';
+                const escenarioInput = originalPayload.escenarios[index]; // Datos originales para etiquetas
+                
+                let contenidoHtml = '';
+
+                // === CASO 1: MODO JSON (Salida cruda) ===
+                if (modoActual === 'json') {
+                    contenidoHtml = `<pre class="bg-light p-2 rounded small border font-monospace">${JSON.stringify(res.asignacion, null, 2)}</pre>`;
+                } 
+                
+                // === CASO 2: MODO AVANZADO (Salida Matricial) ===
+                else if (modoActual === 'avanzado') {
+                    contenidoHtml = renderTablaMatricial(res.asignacion, res.tipo, escenarioInput);
+                } 
+                
+                // === CASO 3: MODO BÁSICO (Salida Explicativa) ===
+                else {
+                    contenidoHtml = renderTextoExplicativo(res.asignacion, res.tipo, escenarioInput, moneda);
+                }
+
+                // Generar Tarjeta
+                const card = `
+                <div class="col-md-6">
+                    <div class="card h-100 border-start border-5 border-${color}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <span class="badge bg-${color}">${res.tipo.toUpperCase()}</span>
+                                <small class="fw-bold text-muted">${res.periodo}</small>
+                            </div>
+                            <h2 class="mt-3 mb-1 fw-bold">${moneda} ${res.costo_optimo}</h2>
+                            <p class="text-muted small">Costo Total Mínimo</p>
+                            <hr>
+                            <h6 class="fw-bold small text-uppercase text-secondary mb-3">
+                                ${modoActual === 'basico' ? 'Plan de Acción Sugerido' : 'Matriz de Asignación Óptima'}
+                            </h6>
+                            ${contenidoHtml}
+                            ${res.status === 'error' ? `<div class="alert alert-danger py-1 px-2 mt-2 small">${res.error_msg}</div>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+                container.insertAdjacentHTML('beforeend', card);
+            });
+
+            document.getElementById('resultadosSection').classList.remove('d-none');
+            document.getElementById('resultadosSection').scrollIntoView({behavior: 'smooth'});
+        }
+
+        // Helper para Tabla Matricial (Modo Avanzado)
+        function renderTablaMatricial(asignacion, tipo, datosInput) {
+            // Si la asignación es una lista (Húngaro), convertir a matriz visual
+            // Si es Vogel, ya viene como matriz
+            
+            // Intentar detectar dimensiones
+            const filas = datosInput.datos.origenes.length;
+            const cols = datosInput.datos.destinos.length;
+            
+            let matrizVisual = [];
+
+            if (tipo === 'transporte') {
+                // Vogel devuelve la matriz directamente
+                matrizVisual = asignacion; 
+            } else {
+                // Húngaro devuelve [(row, col, costo)]
+                // Creamos matriz vacía
+                matrizVisual = Array.from({length: filas}, () => Array(cols).fill(0));
+                if (Array.isArray(asignacion)) {
+                    asignacion.forEach(item => {
+                        // item puede ser [row, col, val] o {fila, col, val}
+                        const r = item[0];
+                        const c = item[1];
+                        // Marcar con 1 (o CHECK) donde hay asignación
+                        if (matrizVisual[r] !== undefined) matrizVisual[r][c] = 1; 
+                    });
+                }
+            }
+
+            let table = `<div class="table-responsive"><table class="table table-bordered table-sm text-center small">`;
+            // Headers
+            table += `<thead class="table-light"><tr><th>Origin\\Dest</th>`;
+            datosInput.datos.destinos.forEach((d, i) => table += `<th>D${i+1}</th>`);
+            table += `</tr></thead><tbody>`;
+
+            // Rows
+            for(let i=0; i<filas; i++) {
+                table += `<tr><th class="table-light">O${i+1}</th>`;
+                for(let j=0; j<cols; j++) {
+                    let val = matrizVisual[i] ? matrizVisual[i][j] : 0;
+                    // Resaltar celdas con valor > 0
+                    let style = val > 0 ? 'bg-primary text-white fw-bold' : 'text-muted';
+                    table += `<td class="${style}">${val}</td>`;
+                }
+                table += `</tr>`;
+            }
+            table += `</tbody></table></div>`;
+            return table;
+        }
+
+        // Helper para Texto Explicativo (Modo Básico)
+        function renderTextoExplicativo(asignacion, tipo, datosInput, moneda) {
+            let html = '<ul class="list-group list-group-flush small">';
+            const origenes = datosInput.datos.origenes; // Nombres reales
+            const destinos = datosInput.datos.destinos; // Nombres reales
+
+            if (tipo === 'transporte') {
+                // Asignacion es matriz [[0, 50], [10, 0]]
+                if (!Array.isArray(asignacion)) return "Error en datos.";
+                
+                asignacion.forEach((fila, i) => {
+                    fila.forEach((cant, j) => {
+                        if (cant > 0) {
+                            html += `
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-truck text-muted me-2"></i>
+                                    De <strong>${origenes[i]}</strong> hacia <strong>${destinos[j]}</strong>
+                                </div>
+                                <span class="badge bg-primary rounded-pill">${cant} unid.</span>
+                            </li>`;
+                        }
+                    });
+                });
+            } else {
+                // Asignación (Húngaro) es lista de tuplas [(0, 1, cost)]
+                if (!Array.isArray(asignacion)) return "Error en datos.";
+                
+                asignacion.forEach(tupla => {
+                    const i = tupla[0];
+                    const j = tupla[1];
+                    const costo = tupla[2]; // Costo individual
+                    html += `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-person-check-fill text-success me-2"></i>
+                            <strong>${origenes[i]}</strong> realizará <strong>${destinos[j]}</strong>
+                        </div>
+                        <span class="text-muted" style="font-size:0.8em">Costo: ${moneda}${costo}</span>
+                    </li>`;
+                });
+            }
+            html += '</ul>';
+            return html;
+        }
+
+        // Inicializar
+        actualizarTextosBasicos();
+    </script>
+</body>
+</html>
